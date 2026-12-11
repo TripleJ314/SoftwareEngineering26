@@ -1,14 +1,42 @@
+plugins {
+	id 'com.google.protobuf' version '0.9.4'
+}
+
+def grpcVersion = '1.59.1'
+def protobufVersion = '3.25.1'
+def protocVersion = protobufVersion
+
 apply plugin: 'java'
 apply plugin: 'eclipse'
 
 eclipse.project.name = 'SoftwareEngineering26' 
 
+protobuf {
+	protoc { 
+		artifact = "com.google.protobuf:protoc:${protocVersion}" 
+	}
+	plugins {
+		grpc { 
+			artifact = "io.grpc:protoc-gen-grpc-java:${grpcVersion}" 
+		}
+	}
+	generateProtoTasks {
+		all()*.plugins { grpc {} }
+	}
+}
+
 sourceSets {
 	main {
 	  java {
-		srcDirs = ['src']
+		srcDirs = ['src', 
+				'build/generated/source/proto/main/grpc',
+				'build/generated/source/proto/main/java']
 	  }
+	  proto {
+		srcDirs = ['protobuf']
+		}
 	}
+
 	test {
 	  java {
 	     srcDirs = ['test']
@@ -26,6 +54,16 @@ dependencies {
 	testImplementation('org.mockito:mockito-core:5.10.0')
 	implementation('com.google.code.gson:gson:2.13.1')
 	testImplementation('fr.inria.gforge.spoon:spoon-core:10.4.2')
+	
+	implementation "io.grpc:grpc-protobuf:${grpcVersion}"
+	implementation "io.grpc:grpc-services:${grpcVersion}"
+	implementation "io.grpc:grpc-stub:${grpcVersion}"
+	compileOnly "org.apache.tomcat:annotations-api:6.0.53"
+	
+	runtimeOnly "io.grpc:grpc-netty-shaded:${grpcVersion}"
+	
+	testImplementation "io.grpc:grpc-testing:${grpcVersion}"
+	testImplementation "io.grpc:grpc-inprocess:${grpcVersion}"
 }
 
 test {
