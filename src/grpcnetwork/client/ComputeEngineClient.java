@@ -9,7 +9,9 @@ import com.google.protobuf.ByteString;
 
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
+import io.grpc.StatusRuntimeException;
 
+import grpcnetwork.JobResponseCode;
 import grpcnetwork.ComputeEngineServiceGrpc;
 import grpcnetwork.InputSource;
 import grpcnetwork.IntegerList;
@@ -51,21 +53,28 @@ public class ComputeEngineClient {
                     .setDelimiters(delimiters)
                     .build();
 
-            // Submit the job to the compute engine server
+         // Submit the job to the compute engine server
+            System.out.println("Submitting job to the compute engine...");
+
             JobResponse response = stub.runJob(request);
 
-            // Display the response returned by the server
-            System.out.println("Job response: "
-                    + response.getResponseCode());
+            // Display the completion status of the job
+            displayJobResponse(response, output);
 
         } catch (IOException | IllegalArgumentException e) {
 
             System.out.println("Unable to create job request: "
                     + e.getMessage());
 
+        } catch (StatusRuntimeException e) {
+
+            // Handle communication failures between the client and server
+            System.out.println("Unable to communicate with the compute engine.");
+            System.out.println("gRPC status: " + e.getStatus().getCode());
+
         } finally {
 
-            // Close the communication channel
+            // Close the communication channel regardless of the job status
             channel.shutdown();
         }
     }
@@ -98,10 +107,24 @@ public class ComputeEngineClient {
             throws IOException {
 
         System.out.print("Enter input file path: ");
-        Path path = Path.of(scanner.nextLine().trim());
+        String inputPath = scanner.nextLine().trim();
+        
+        if (inputPath.isEmpty()) {
+        	throw new IllegalArgumentException("Input file path cannot be empty");
+        }
+        		
+        Path path = Path.of(inputPath);
+        
+        if (!Files.isRegularFile(path)) {
+        	throw new IllegalArgumentException("Input file does not exist or is not a regular file");
+        }
 
         byte[] fileContent = Files.readAllBytes(path);
-
+        
+        if (fileContent.length == 0) {
+        	throw new IllegalArgumentException("Input file cannot be empty");
+        }
+        
         // Wrap the file contents in a Protobuf input source
         return InputSource.newBuilder()
                 .setFileContent(ByteString.copyFrom(fileContent))
@@ -113,14 +136,22 @@ public class ComputeEngineClient {
 
         System.out.print("Enter integers separated by commas: ");
         String input = scanner.nextLine();
-
+        
+        if (input.isBlank()) {
+        	throw new IllegalArgumentException("At least one integer must be entered");
+        }
+        
         String[] numbers = input.split(",", -1);
 
         IntegerList.Builder integers = IntegerList.newBuilder();
 
         // Convert each entered value into an integer
         for (String num : numbers) {
-            integers.addIntegers(Integer.parseInt(num.trim()));
+            try {
+            	integers.addIntegers(Integer.parseInt(num.trim()));
+            } catch (NumberFormatException e) {
+            	throw new IllegalArgumentException("Invalid Integers:" + num, e);
+            }
         }
 
         return InputSource.newBuilder()
@@ -129,12 +160,15 @@ public class ComputeEngineClient {
     }
 
     // Collect the user-specified output file destination
-    private static OutputDestination getOutputDestination(
-            Scanner scanner) {
+	private static OutputDestination getOutputDestination(Scanner scanner) {
 
         System.out.print("Enter output file path: ");
         String outputPath = scanner.nextLine().trim();
 
+        if (outputPath.isEmpty()) {
+        	throw new IllegalArgumentException("Output file path cannot be empty");
+        }
+        
         return OutputDestination.newBuilder()
                 .setFilePath(outputPath)
                 .build();
@@ -157,4 +191,25 @@ public class ComputeEngineClient {
 
         return delimiters.build();
     }
+    
+    // Display whether the submitted job completed successfully
+    private static void displayJobResponse(JobResponse response, OutputDestination output) {
+    	
+    	JobResponseCode responseCode = response.getResponseCode();
+    	
+    	if (responseCode == JobResponseCode.SUCCESS) {
+
+    		System.out.println("Job completed successfully.");
+    		System.out.println("Results written to: " + output.getFilePath());
+
+    	} else if (responseCode == JobResponseCode.INVALID_INPUT) {
+    		System.out.println("Job failed: Invalid input.");
+    		
+		} else if (responseCode == JobResponseCode.FAILURE) {
+    		System.out.println("Job failed during execution.");
+
+    	} else {
+    		System.out.println("Job status: " + responseCode);
+    	}
+	}
 }
