@@ -6,7 +6,8 @@ import java.net.InetSocketAddress;
 import io.grpc.Server;
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
 
-import emptyimplements.DataStoreApiImpl;
+import grpcprocess.client.DataStoreClient;
+
 import emptyimplements.ComputeProcessApiImpl;
 import emptyimplements.MultiThreadedComputeEngineApiImpl;
 
@@ -22,7 +23,7 @@ public class ComputeEngineServer {
             throws IOException, InterruptedException {
 
         // Initialize the data storage component
-        DataStoreApi dataStore = new DataStoreApiImpl();
+        DataStoreClient dataStore = new DataStoreClient("127.0.0.1", 50052);
 
         // Initialize the computation component
         ComputeProcessApi computeProcess =
@@ -64,6 +65,7 @@ public class ComputeEngineServer {
         } finally {
             server.shutdown();
             computeEngine.shutDown();
+            dataStore.shutDown();
         }
     }
 }
