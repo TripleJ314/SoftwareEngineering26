@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "grpcprocess";
+
+package grpcprocess;
+
+// Defines communication between the compute engine
+// and the remote data storage component.
+service DataStoreService {
+	rpc Read (ReadRequest) returns (ReadResponse);
+	rpc Write(WriteRequest) returns (WriteResponse);
+}
+
+// Contains the input file contents to be read.
+message ReadRequest {
+	bytes file_content = 1;
+}
+
+// Contains the integers read by the data storage component
+// and indicates whether the read operation was successful.
+message ReadResponse {
+	bool success = 1;
+	repeated int32 integers = 2;
+}
+
+// Contains the computed integers, output destination,
+// and optional output delimiter.
+message WriteRequest {
+	repeated int32 integers = 1;
+	string file_path = 2;
+	optional string field_delimiter = 3;
+}
+
+// Indicates whether the write operation was successful.
+message WriteResponse {
+	bool success = 1;
+}
