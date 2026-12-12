@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "grpcnetwork";
+
+package grpcnetwork;
+
+// Defines the network communication between the 
+// front end client and the compute engine server.
+service ComputeEngineService {
+    rpc RunJob (JobRequest) returns (JobResponse);
+}
+
+// Contains the information required to execute a job.
+message JobRequest {
+    InputSource input_source = 1;
+    OutputDestination output_destination = 2;
+    Delimiters delimiters = 3;
+}
+
+// Specifies the input source selected by the user.
+message InputSource {
+	oneof source {
+		bytes file_content = 1;
+		IntegerList integer_list = 2;
+	}
+}
+
+// Contains the integers manually entered by the user.
+message IntegerList{
+	repeated int32 integers = 1;
+}
+
+// Specifies the destination of the computed results.
+message OutputDestination {
+    string file_path = 1;
+}
+
+// Allows the user to specify a custom output delimiter.
+message Delimiters {
+    optional string field_delimiter = 1;
+}
+// Contains the response code returned by the compute engine.
+message JobResponse {
+    JobResponseCode response_code = 1;
+}
+
+// Represents the current state of a job.
+enum JobResponseCode {
+    PENDING = 0;
+    RUNNING = 1;
+    SUCCESS = 2;
+    FAILURE = 3;
+    INVALID_INPUT = 4;
+}
